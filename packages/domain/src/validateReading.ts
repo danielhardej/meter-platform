@@ -1,4 +1,4 @@
-import type { Reading, ValidationResult } from './types.js';
+import type { QualityFlag as _QualityFlag, Reading, ValidationResult } from './types.js';
 
 export function validateReading(reading: Reading, now: Date): ValidationResult {
   const errors: string[] = [];
@@ -9,11 +9,12 @@ export function validateReading(reading: Reading, now: Date): ValidationResult {
   if (!Number.isFinite(reading.kWh) || reading.kWh < 0) {
     errors.push('kWh must be a finite, non-negative number');
   }
-  const readAt = Date.parse(reading.readAt);
+  let readAt = Date.parse(reading.readAt);
   if (!Number.isFinite(readAt) || readAt > now.getTime()) {
     errors.push('readAt must be a valid timestamp not in the future');
   }
-  if (!['A', 'E', 'S'].includes(reading.quality)) {
+  const allowedQualities: any[] = ['A', 'E', 'S'];
+  if (!allowedQualities.includes(reading.quality)) {
     errors.push('quality must be A, E or S');
   }
 
