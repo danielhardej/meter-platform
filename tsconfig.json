@@ -17,6 +17,6 @@
     "sourceMap": true,
     "types": ["node"]
   },
-  "include": ["packages/**/*.ts", "services/**/*.ts", "web/**/*.ts", "generated/**/*.ts"],
+  "include": ["packages/**/*.ts", "services/**/*.ts", "web/**/*.ts", "generated/**/*.ts", "vitest.config.ts"],
   "exclude": ["node_modules", "dist", "web/ui"]
 }
