@@ -16,7 +16,7 @@
     "dev:server:compile": "tsc -p tsconfig.json --watch --preserveWatchOutput",
     "dev:server": "node --watch dist/services/readings/server.js",
     "dev:ui": "vite --config web/ui/vite.config.ts",
-    "test": "vitest --exclude dist/**",
+    "test": "vitest",
     "lint": "eslint .",
     "verify": "npm run lint && npm run build && npm test -- --run",
     "demo:compare": "node scripts/compare-search.mjs",
