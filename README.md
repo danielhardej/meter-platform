@@ -51,6 +51,18 @@ npm run demo:compare
 
 The verify command runs lint, build, then test. Tests use Fastify inject, in-memory stores and no real network or database. The comparison counts all tracked text occurrences, then unique TypeScript findReferences locations excluding definitions; imports and re-exports are references, not incoming calls.
 
+Vitest uses one forked worker for both Node and jsdom tests. Each process runs its suites sequentially so concurrent `/fleet` service commands do not each launch multiple workers. Test isolation and timeouts are unchanged. The root `vitest.config.ts` preserves the default exclusions and excludes `dist/`, so compiled tests are never collected by either npm scripts or direct Vitest commands.
+
+Run a single service from the repo root, including after a build:
+
+```sh
+npx vitest run services/readings
+npx vitest run services/billing
+npx vitest run services/notifications
+```
+
+Each filter selects that service's source test files, not another service's tests. A filtered run with no matching source tests exits with code 1, even if stale compiled tests remain in `dist/`. Full verification checks all existing suites; it does not enforce a minimum test count per service.
+
 ## Direct API use
 
 Run the local API with `npm start` after building. It binds to `127.0.0.1:3000` and is an API, not a browser UI. The examples below use PowerShell and synthetic data. Run each request in a PowerShell terminal while the server is running:
