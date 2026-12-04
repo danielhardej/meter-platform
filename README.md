@@ -67,7 +67,7 @@ Each filter selects that service's source test files, not another service's test
 
 Run the local API with `npm start` after building. It binds to `127.0.0.1:3000` and is an API, not a browser UI. The examples below use PowerShell and synthetic data. Run each request in a PowerShell terminal while the server is running:
 
-The React workbench calls the same six JSON endpoints shown below.
+The React workbench calls the reading, batch, quote and payment endpoints below. Notifications are API-only.
 
 ```powershell
 $baseUrl = "http://127.0.0.1:3000"
@@ -144,6 +144,48 @@ Invoke-RestMethod -Uri "$baseUrl/payments" -Method Get
 ```
 
 Malformed payments are rejected before recording.
+
+### Queue a notification
+
+`POST /notifications` records a synthetic notification in memory. It does not send email or SMS, contact a provider or process deliveries. Queued records disappear when the server restarts.
+
+The JSON body has exactly these required fields; unknown fields are rejected:
+
+| Field | Contract |
+| --- | --- |
+| `notificationId` | String matching `^test-notification-[A-Za-z0-9-]+$`, at most 64 characters, unique within this queue. |
+| `accountId` | String matching `^test-account-[A-Za-z0-9-]+$`, at most 64 characters. |
+| `kind` | Either `bill-ready` or `payment-received`. |
+
+```powershell
+$notification = @{ notificationId = "test-notification-1"; accountId = "test-account-1"; kind = "bill-ready" }
+Invoke-RestMethod -Uri "$baseUrl/notifications" -Method Post -ContentType "application/json" -Body ($notification | ConvertTo-Json)
+```
+
+Success returns HTTP `202` with `{ "status": "queued" }`. Reusing a notification ID, even with an identical body, returns HTTP `409` without replacing or adding a record. Invalid bodies or malformed JSON return HTTP `400`. Errors use RFC 7807 `application/problem+json` without echoing identifiers or payloads.
+
+### List queued notifications
+
+`GET /notifications` returns HTTP `200` with all queued notifications in newest-accepted-first order, or `{ "notifications": [] }` for an empty queue:
+
+```powershell
+Invoke-RestMethod -Uri "$baseUrl/notifications" -Method Get
+```
+
+For the example above, the response has this shape. `queuedAt` is the server-assigned ISO timestamp; clients cannot supply it:
+
+```json
+{
+	"notifications": [
+		{
+			"notificationId": "test-notification-1",
+			"accountId": "test-account-1",
+			"kind": "bill-ready",
+			"queuedAt": "2026-11-02T12:00:00.000Z"
+		}
+	]
+}
+```
 
 Invalid request shapes return RFC 7807 problem details with the `application/problem+json` content type. Reading validation failures return HTTP `422`; malformed payloads return HTTP `400`.
 
