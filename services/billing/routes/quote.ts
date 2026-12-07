@@ -6,6 +6,7 @@ import { sendProblem } from '../../readings/problem.js';
 const quoteSchema = z.object({
   kWh: z.number().nonnegative(),
   exportKwh: z.number().nonnegative().optional(),
+  exportedKWh: z.number().nonnegative().optional(),
   readAt: z.iso.datetime({ offset: true }),
 }).strict();
 
@@ -13,8 +14,9 @@ export function registerQuoteRoute(app: FastifyInstance): void {
   /**
    * POST /quotes
    * Required JSON fields: kWh (finite number >= 0, no upper bound) and readAt
-   * (ISO datetime with Z or a UTC offset). Optional: exportKwh (finite number
-   * >= 0, no upper bound, default 0). Unknown fields are rejected. Query
+   * (ISO datetime with Z or a UTC offset). Optional: exportKwh or its legacy
+   * alias exportedKWh (finite number >= 0, no upper bound, default 0). Unknown
+   * fields are rejected. Query
    * parameters are ignored. There is no check against a clock; future dates
    * are accepted. Tariff calculation additionally requires Date.parse to succeed.
    * Success: 200 application/json { currency: "AUD", amount: number,
@@ -39,6 +41,13 @@ export function registerQuoteRoute(app: FastifyInstance): void {
     if (!parsed.success) {
       return sendProblem(reply, 400, 'Expected non-negative usage and export energy with an ISO timestamp');
     }
-    return reply.send({ currency: 'AUD', ...calculateQuote(parsed.data) });
+    const { exportedKWh, ...quoteInput } = parsed.data;
+    return reply.send({
+      currency: 'AUD',
+      ...calculateQuote({
+        ...quoteInput,
+        exportKwh: quoteInput.exportKwh ?? exportedKWh,
+      }),
+    });
   });
 }
