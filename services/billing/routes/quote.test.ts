@@ -75,6 +75,22 @@ describe('POST /quotes', () => {
     });
   });
 
+  it('accepts the legacy exportedKWh request field', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/quotes',
+      payload: { kWh: 10, exportedKWh: 5, readAt: '2026-11-02T10:00:00Z' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      currency: 'AUD',
+      amount: 3.2,
+      feedInCredit: 0.25,
+      netAmount: 2.95,
+    });
+  });
+
   it('rounds charges and credits to cents and caps credit at the charge', async () => {
     const rounded = await app.inject({
       method: 'POST',
