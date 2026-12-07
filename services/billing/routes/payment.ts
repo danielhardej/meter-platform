@@ -17,6 +17,25 @@ export function registerPaymentRoute(
   attempts: PaymentAttemptStore,
   clock: () => Date,
 ): void {
+  /**
+   * POST /payments
+   * Required JSON fields: paymentId and accountId (strings of 1..64 UTF-16
+   * code units; whitespace and non-synthetic IDs are accepted), and amountCents
+   * (integer in 1..9007199254740991). No optional fields; unknown fields fail.
+   * The handler does not use or validate query parameters.
+   * Success: 201 application/json { status: "accepted" } for a new payment;
+   * 200 { status: "duplicate" } for an ID with the same account and amount.
+   * Schema failures (missing/unknown fields, wrong types, invalid lengths,
+   * non-integer, non-positive, or unsafe cents): 400 application/problem+json
+   * { type: "https://meter.example/problems/request-rejected",
+   *   title: "Request rejected", status: 400,
+   *   detail: "Expected a payment ID, synthetic account ID and positive integer cents" }.
+   * A reused ID with different account or amount: the same envelope with
+   * status 409 and detail "Payment conflicts with an existing payment".
+   * Every schema-valid attempt, including duplicates and conflicts, is recorded.
+  * Framework failures use the same envelope: malformed JSON 400, unsupported
+  * content type 415, or oversized body 413; detail "Request could not be processed".
+   */
   app.post('/payments', (request, reply) => {
     const parsed = paymentSchema.safeParse(request.body);
     if (!parsed.success) {

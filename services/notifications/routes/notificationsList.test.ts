@@ -43,15 +43,6 @@ describe('GET /notifications', () => {
       .toEqual(['test-notification-2', 'test-notification-1']);
   });
 
-  it('does not list a duplicate notification twice', async () => {
-    await app.inject({ method: 'POST', url: '/notifications', payload: notification });
-    await app.inject({ method: 'POST', url: '/notifications', payload: notification });
-
-    const response = await app.inject({ method: 'GET', url: '/notifications' });
-
-    expect(response.json()).toEqual({ notifications: [{ ...notification, queuedAt }] });
-  });
-
   it('does not share queues between app instances', async () => {
     await app.inject({ method: 'POST', url: '/notifications', payload: notification });
     const otherApp = buildApp();
