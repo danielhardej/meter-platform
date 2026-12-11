@@ -1,0 +1,157 @@
+openapi: 3.0.3
+info:
+  title: Meter Readings API
+  version: 1.0.0
+  description: Interval readings for meters on meter-platform. Times are NEM time (UTC+10:00). Responses never include NMIs or customer details.
+servers:
+  - url: http://localhost:4010
+paths:
+  /meters/{meterId}:
+    get:
+      operationId: getMeter
+      summary: Get a meter by ID
+      parameters:
+        - $ref: '#/components/parameters/MeterId'
+      responses:
+        '200':
+          description: The meter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meter'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /meters/{meterId}/readings:
+    get:
+      operationId: listMeterReadings
+      summary: List interval readings for a meter
+      parameters:
+        - $ref: '#/components/parameters/MeterId'
+        - name: from
+          in: query
+          required: false
+          description: First day to include (YYYY-MM-DD, NEM time)
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          description: Last day to include (YYYY-MM-DD, NEM time)
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Readings for the meter, oldest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadingList'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /readings:
+    post:
+      operationId: createReading
+      summary: Record an interval reading
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reading'
+      responses:
+        '201':
+          description: The stored reading
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reading'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  parameters:
+    MeterId:
+      name: meterId
+      in: path
+      required: true
+      description: Meter ID, for example M-1001
+      schema:
+        type: string
+        pattern: '^M-[0-9]{4}$'
+  responses:
+    NotFound:
+      description: Meter not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    BadRequest:
+      description: Invalid request
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Meter:
+      type: object
+      required: [meterId, meterType, status, installedOn]
+      properties:
+        meterId:
+          type: string
+          pattern: '^M-[0-9]{4}$'
+        meterType:
+          type: string
+          enum: [basic, interval, smart]
+        status:
+          type: string
+          enum: [active, inactive]
+        installedOn:
+          type: string
+          format: date
+    Reading:
+      type: object
+      required: [meterId, intervalStart, intervalMinutes, kwh, quality]
+      properties:
+        meterId:
+          type: string
+          pattern: '^M-[0-9]{4}$'
+        intervalStart:
+          type: string
+          format: date-time
+          description: Start of the interval, NEM time (UTC+10:00)
+        intervalMinutes:
+          type: integer
+          enum: [5, 15, 30]
+        kwh:
+          type: number
+          minimum: 0
+          description: Energy in the interval, in kWh
+        quality:
+          type: string
+          enum: [A, E]
+          description: A = actual, E = estimated
+    ReadingList:
+      type: object
+      required: [meterId, readings]
+      properties:
+        meterId:
+          type: string
+        readings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reading'
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
