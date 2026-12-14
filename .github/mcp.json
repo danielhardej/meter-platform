@@ -4,7 +4,7 @@
       "type": "local",
       "command": "node",
       "args": ["tools/meter-api-mcp/server.mjs", "--spec", "services/readings/openapi.yaml", "--read-only"],
-      "cwd": "..",
+      "cwd": ".",
       "tools": ["get_meter", "list_meter_readings"]
     }
   }
